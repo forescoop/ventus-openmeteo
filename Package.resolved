@@ -22,7 +22,7 @@
     {
       "identity" : "ventus-core",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/southfox/ventus-core.git",
+      "location" : "https://github.com/forescoop/ventus-core.git",
       "state" : {
         "revision" : "2e0064ca18b6a017ea36021479245a3f6bd0c52e",
         "version" : "0.1.0"
