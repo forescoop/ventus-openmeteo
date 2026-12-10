@@ -1,11 +1,11 @@
 # Ventus Open-Meteo
 
-The [Open-Meteo](https://open-meteo.com) forecast provider for [Ventus](https://github.com/southfox/ventus): forecasts from several weather models, marine data and place search, translated into the [Ventus core](https://github.com/southfox/ventus-core) forecast format.
+The [Open-Meteo](https://open-meteo.com) forecast provider for [Ventus](https://github.com/forescoop/ventus): forecasts from several weather models, marine data and place search, translated into the [Ventus core](https://github.com/forescoop/ventus-core) forecast format.
 
 ## Use
 
 ```swift
-.package(url: "https://github.com/southfox/ventus-openmeteo.git", from: "0.1.0")
+.package(url: "https://github.com/forescoop/ventus-openmeteo.git", from: "0.1.0")
 ```
 
 Product: `VentusOpenMeteo`. Register it at launch:

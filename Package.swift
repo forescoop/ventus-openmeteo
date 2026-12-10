@@ -15,7 +15,7 @@ let package = Package(
         .library(name: "VentusOpenMeteo", targets: ["VentusOpenMeteo"]),
     ],
     dependencies: [
-        .package(url: "https://github.com/southfox/ventus-core.git", from: "0.1.0"),
+        .package(url: "https://github.com/forescoop/ventus-core.git", from: "0.1.0"),
     ],
     targets: [
         .target(
