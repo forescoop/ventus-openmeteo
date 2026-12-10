@@ -34,11 +34,12 @@ jobs:
         run: swift test --parallel
 
   automerge:
-    name: Open PR and merge
+    name: Open PR to dev and merge
     needs: test
     if: >-
       github.event_name == 'push' &&
       github.ref != 'refs/heads/main' &&
+      github.ref != 'refs/heads/dev' &&
       github.actor != 'dependabot[bot]' &&
       !contains(github.event.head_commit.message, '[no-merge]')
     runs-on: ubuntu-latest
@@ -55,11 +56,11 @@ jobs:
       - name: Open or update the pull request
         id: pr
         run: |
-          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
+          pr=$(gh pr list --repo "$REPO" --head "$BRANCH" --base dev --state open --json number --jq '.[0].number // empty')
           if [ -z "$pr" ]; then
             title=$(gh api "repos/$REPO/commits/$SHA" --jq '.commit.message | split("\n")[0]')
-            body=$(gh api "repos/$REPO/compare/main...$SHA" --jq '"Commits:\n" + ([.commits[] | "- " + (.commit.message | split("\n")[0])] | join("\n")) + "\n\nOpened automatically after CI passed on `" + env.SHA[0:7] + "`."')
-            url=$(gh pr create --repo "$REPO" --base main --head "$BRANCH" --title "$title" --body "$body")
+            body=$(gh api "repos/$REPO/compare/dev...$SHA" --jq '"Commits:\n" + ([.commits[] | "- " + (.commit.message | split("\n")[0])] | join("\n")) + "\n\nOpened automatically after CI passed on `" + env.SHA[0:7] + "`."')
+            url=$(gh pr create --repo "$REPO" --base dev --head "$BRANCH" --title "$title" --body "$body")
             pr=${url##*/}
           fi
           echo "number=$pr" >> "$GITHUB_OUTPUT"
