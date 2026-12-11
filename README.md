@@ -27,6 +27,16 @@ swift test
 
 Tests use recorded responses and never reach the network. `testCityTableMatchesTheWebsite` runs only when the Ventus website is checked out next to this package.
 
+## Android
+
+`android/` holds `:openmeteo` (coordinates `org.forescoop.ventus:openmeteo`): `OpenMeteoForecastProvider` with its client, model catalog and translator, implementing the Kotlin core's `ForecastProvider`. Built alone, its `settings.gradle.kts` fetches [ventus-core](https://github.com/forescoop/ventus-core) at the ref in `android/dependencies.properties` into `android/.deps/` and includes it as source. Inside the Ventus Android app, the app's own core is used instead.
+
+```sh
+cd android && ./gradlew testDebugUnitTest
+```
+
+To build against a local core checkout, add `ventus-core.dir=../../ventus-core` to `android/local.properties`.
+
 ## Data
 
 Weather data by [Open-Meteo.com](https://open-meteo.com), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); apps that show it must credit Open-Meteo.com. Use of the free API is subject to Open-Meteo's terms.
