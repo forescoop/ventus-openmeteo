@@ -8,7 +8,7 @@ import org.forescoop.ventus.data.provider.ForecastProvider
 class OpenMeteoForecastProvider(private val repository: OpenMeteoRepository = OpenMeteoRepository()) : ForecastProvider {
     override val id = ID
     override val name = "Open-Meteo"
-    override val models = OpenMeteoModel.catalog.map { ForecastModelInfo(it.id, it.name, it.provider) }
+    override val models = OpenMeteoModel.catalog.map { ForecastModelInfo(it.id, it.name, it.provider, it.summary) }
     override val defaultModelIds = OpenMeteoModel.defaultModels
 
     override suspend fun forecast(location: ForecastLocation, modelIds: List<String>): SpotForecast =

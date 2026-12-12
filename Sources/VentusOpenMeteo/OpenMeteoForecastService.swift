@@ -54,7 +54,7 @@ public struct OpenMeteoForecastService: ForecastProviding {
     public var providerName: String { "Open-Meteo" }
     public var providerShortName: String { "OM" }
     public var availableModels: [ForecastModelInfo] {
-        OpenMeteoModel.catalog.map { ForecastModelInfo(id: $0.id, name: $0.name, provider: $0.provider) }
+        OpenMeteoModel.catalog.map { ForecastModelInfo(id: $0.id, name: $0.name, provider: $0.provider, summary: $0.summary) }
     }
     public var defaultModelIDs: [String] { OpenMeteoModel.defaultModels }
 
