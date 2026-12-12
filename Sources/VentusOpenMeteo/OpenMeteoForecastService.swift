@@ -20,13 +20,33 @@ public struct OpenMeteoForecastService: ForecastProviding {
     }
 
     public static let urlSessionLoader: DataLoader = { url in
-        var request = URLRequest(url: url)
-        request.timeoutInterval = 20
-        let (data, response) = try await URLSession.shared.data(for: request)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw OpenMeteoError.http(http.statusCode)
+        try await retrying {
+            var request = URLRequest(url: url)
+            request.timeoutInterval = 20
+            let (data, response) = try await URLSession.shared.data(for: request)
+            if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+                throw OpenMeteoError.http(http.statusCode)
+            }
+            return data
         }
-        return data
+    }
+
+    static func isRetryable(_ error: Error) -> Bool {
+        if case OpenMeteoError.http(let code) = error { return code == 429 || (500..<600).contains(code) }
+        return (error as? URLError)?.code == .timedOut
+    }
+
+    static func retrying<T>(delays: [Duration] = [.seconds(1), .seconds(3)], _ operation: () async throws -> T) async throws -> T {
+        var attempt = 0
+        while true {
+            do {
+                return try await operation()
+            } catch {
+                guard isRetryable(error), attempt < delays.count else { throw error }
+                try await Task.sleep(for: delays[attempt])
+                attempt += 1
+            }
+        }
     }
 
     public static let providerID = "open-meteo"
