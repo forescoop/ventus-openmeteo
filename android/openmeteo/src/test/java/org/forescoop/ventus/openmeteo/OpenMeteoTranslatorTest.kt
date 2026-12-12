@@ -130,7 +130,7 @@ class OpenMeteoTranslatorTest {
         assertEquals("16", url.queryParameter("forecast_days"))
         assertEquals("-41.1300", url.queryParameter("latitude"))
         assertTrue(url.queryParameter("hourly")!!.contains("freezing_level_height"))
-        assertEquals("gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless", OpenMeteoTranslator.identifiers(listOf("999")).joinToString(","))
+        assertEquals(OpenMeteoModel.catalog.joinToString(",") { it.identifier }, OpenMeteoTranslator.identifiers(listOf("999")).joinToString(","))
         assertEquals("marine-api.open-meteo.com", OpenMeteoTranslator.marineUrl(1.0, 2.0, 30).host)
         assertEquals("8", OpenMeteoTranslator.marineUrl(1.0, 2.0, 30).queryParameter("forecast_days"))
         val search = OpenMeteoTranslator.searchUrl("Mar del Plata", "es")

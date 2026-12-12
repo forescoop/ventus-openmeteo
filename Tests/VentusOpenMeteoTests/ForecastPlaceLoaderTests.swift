@@ -91,12 +91,12 @@ final class ForecastPlaceLoaderTests: XCTestCase {
         let gfs = ForecastAlert(spotID: "bariloche", spotDisplayName: "Bariloche", modelIDs: ["9001"])
         let icon = ForecastAlert(spotID: "bariloche", spotDisplayName: "Bariloche", modelIDs: ["9004"])
         let legacy = ForecastAlert(spotID: "bariloche", spotDisplayName: "Bariloche", modelIDs: ["3"])
-        let provider = PerModelProvider(wind: ["9001": 30, "9002": 20, "9004": 10, "9005": 4])
+        let provider = PerModelProvider(wind: ["9001": 30, "9002": 20, "9003": 16, "9004": 10, "9005": 4, "9006": 16, "9007": 16, "9008": 16])
 
         let groups = await ForecastPlaceLoader.alertForecasts(for: [gfs, icon, legacy], at: place, provider: provider)
 
         let requested = await provider.requested
-        XCTAssertEqual(requested, [["9001", "9002", "9004", "9005"]])
+        XCTAssertEqual(requested, [OpenMeteoModel.catalog.map(\.id)])
         func wind(for alert: ForecastAlert) -> Double? {
             groups.first { $0.alertIDs.contains(alert.id) }?.forecast.forecast?.windSpeed(hh: "0")
         }

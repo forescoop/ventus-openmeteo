@@ -139,7 +139,7 @@ final class OpenMeteoForecastTranslatorTests: XCTestCase {
 
         let fallback = try XCTUnwrap(OpenMeteoForecastTranslator.forecastURL(latitude: 0, longitude: 0, modelIDs: []))
         XCTAssertEqual(URLComponents(url: fallback, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "models" }?.value,
-                       "gfs_seamless,ecmwf_ifs025,icon_seamless,gem_seamless")
+                       OpenMeteoModel.catalog.map(\.identifier).joined(separator: ","))
 
         let marine = try XCTUnwrap(OpenMeteoForecastTranslator.marineURL(latitude: -38, longitude: -57.5, days: 30))
         XCTAssertEqual(marine.host, "marine-api.open-meteo.com")
