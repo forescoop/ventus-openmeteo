@@ -13,10 +13,25 @@ public struct OpenMeteoForecastService: ForecastProviding {
 
     private let load: DataLoader
     private let languageCode: String
+    private let marineDeadline: Duration
 
-    public init(languageCode: String = Locale.current.language.languageCode?.identifier ?? "en", load: @escaping DataLoader = OpenMeteoForecastService.urlSessionLoader) {
+    public init(languageCode: String = Locale.current.language.languageCode?.identifier ?? "en", marineDeadline: Duration = .seconds(6), load: @escaping DataLoader = OpenMeteoForecastService.urlSessionLoader) {
         self.languageCode = languageCode
+        self.marineDeadline = marineDeadline
         self.load = load
+    }
+
+    static func withinDeadline<T: Sendable>(_ deadline: Duration, _ operation: @escaping @Sendable () async throws -> T) async -> T? {
+        await withTaskGroup(of: T?.self) { group in
+            group.addTask { try? await operation() }
+            group.addTask {
+                try? await Task.sleep(for: deadline)
+                return nil
+            }
+            let first = await group.next() ?? nil
+            group.cancelAll()
+            return first
+        }
     }
 
     public static let urlSessionLoader: DataLoader = { url in
@@ -81,7 +96,7 @@ public struct OpenMeteoForecastService: ForecastProviding {
               let marineURL = OpenMeteoForecastTranslator.marineURL(latitude: location.latitude, longitude: location.longitude) else {
             throw OpenMeteoError.invalidRequest
         }
-        async let marineData = try? load(marineURL)
+        async let marineData = Self.withinDeadline(marineDeadline) { [load] in try await load(marineURL) }
         let forecast = try Self.object(from: try await load(forecastURL))
         let marine = await marineData.flatMap { try? Self.object(from: $0) }
         return OpenMeteoForecastTranslator.spotForecastMap(

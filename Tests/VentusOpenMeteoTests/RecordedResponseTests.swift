@@ -32,6 +32,7 @@ final class RecordedResponseTests: XCTestCase {
 
     func testInlandPlacesGetNoWaves() throws {
         XCTAssertTrue(series(try translate(marine: "marine-inland.json"), "9001", "HTSGW").isEmpty)
+        XCTAssertNil((try translate(marine: "marine-inland.json")["forecast"] as? [String: Any]).flatMap { ($0["9001"] as? [String: Any])?["HTSGW"] })
     }
 
     func testCoastalPlacesGetWaves() throws {

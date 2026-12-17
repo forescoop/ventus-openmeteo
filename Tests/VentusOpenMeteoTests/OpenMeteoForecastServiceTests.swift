@@ -37,6 +37,46 @@ final class OpenMeteoForecastServiceTests: XCTestCase {
         XCTAssertEqual(spot?.forecast?.waveHeight(hh: "0"), 1.4)
     }
 
+    func testASlowMarineAnswerDoesNotHoldTheForecast() async throws {
+        let service = OpenMeteoForecastService(languageCode: "es", marineDeadline: .milliseconds(200)) { [forecastJSON] url in
+            if url.host == "marine-api.open-meteo.com" {
+                try await Task.sleep(for: .seconds(30))
+                return Data(#"{"hourly":{"time":[1765180800],"wave_height":[1.4]}}"#.utf8)
+            }
+            return Data(forecastJSON.utf8)
+        }
+        let start = ContinuousClock.now
+        let forecast = try await service.forecast(at: bariloche, modelIDs: ["9001"])
+        let spot = try XCTUnwrap(forecast)
+        XCTAssertLessThan(ContinuousClock.now - start, .seconds(5))
+        XCTAssertEqual(spot.forecast?.windSpeed(hh: "0"), 7.2)
+        XCTAssertNil(spot.forecast?.waveHeight(hh: "0"))
+    }
+
+    func testWavesFromAFarSeaCellAreLeftOut() async throws {
+        let far = #"{"latitude":-41.0,"longitude":-63.0,"hourly":{"time":[1765180800],"wave_height":[1.4]}}"#
+        let near = #"{"latitude":-41.125,"longitude":-71.29166,"hourly":{"time":[1765180800],"wave_height":[1.4]}}"#
+        let farSpot = try await service(["api.open-meteo.com": forecastJSON, "marine-api.open-meteo.com": far]).forecast(at: bariloche, modelIDs: ["9001"])
+        XCTAssertNil(farSpot?.forecast?.waveHeight(hh: "0"))
+        let nearSpot = try await service(["api.open-meteo.com": forecastJSON, "marine-api.open-meteo.com": near]).forecast(at: bariloche, modelIDs: ["9001"])
+        XCTAssertEqual(nearSpot?.forecast?.waveHeight(hh: "0"), 1.4)
+    }
+
+    func testAMarineAnswerWithOnlyNullsAddsNoWaveFields() throws {
+        let marine: [String: Any] = ["hourly": ["time": [1765180800], "wave_height": [NSNull()], "wave_period": [NSNull()]]]
+        let forecast = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(forecastJSON.utf8)) as? [String: Any])
+        let map = try XCTUnwrap(OpenMeteoForecastTranslator.spotForecastMap(forecast: forecast, marine: marine, modelIDs: ["9001"]))
+        let info = try XCTUnwrap((map["forecast"] as? [String: Any])?["9001"] as? [String: Any])
+        XCTAssertNil(info[TypeOfWeather.HTSGW.rawValue])
+        XCTAssertNil(info[TypeOfWeather.PERPW.rawValue])
+        XCTAssertNotNil(info[TypeOfWeather.WINDSPD.rawValue])
+    }
+
+    func testDistance() {
+        XCTAssertEqual(OpenMeteoForecastTranslator.distanceKm(-38.0, -57.55, -38.125, -57.541656), 13.9, accuracy: 0.5)
+        XCTAssertEqual(OpenMeteoForecastTranslator.distanceKm(1, 2, 1, 2), 0, accuracy: 0.001)
+    }
+
     func testForecastErrors() async {
         await XCTAssertThrowsAsync(try await self.service(["api.open-meteo.com": #"{"error":true,"reason":"Latitude must be in range"}"#])
             .forecast(at: self.bariloche, modelIDs: ["9001"]), OpenMeteoError.api("Latitude must be in range"))

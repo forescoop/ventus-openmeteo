@@ -8,6 +8,7 @@ import com.google.gson.JsonObject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import org.forescoop.ventus.data.model.Forecast
 import org.forescoop.ventus.data.model.ForecastDeserializer
 import org.forescoop.ventus.data.model.SpotForecast
@@ -15,7 +16,10 @@ import org.forescoop.ventus.data.model.SpotForecastDeserializer
 import org.forescoop.ventus.data.model.TimeWeather
 import org.forescoop.ventus.data.model.TimeWeatherDeserializer
 
-class OpenMeteoRepository(private val client: OpenMeteoClient = OpenMeteoClient()) {
+class OpenMeteoRepository(
+    private val client: OpenMeteoClient = OpenMeteoClient(),
+    private val marineDeadlineMillis: Long = 6_000
+) {
 
     suspend fun forecast(
         latitude: Double,
@@ -27,7 +31,7 @@ class OpenMeteoRepository(private val client: OpenMeteoClient = OpenMeteoClient(
     ): SpotForecast = coroutineScope {
         val marine = async {
             try {
-                client.get(OpenMeteoTranslator.marineUrl(latitude, longitude))
+                withTimeoutOrNull(marineDeadlineMillis) { client.get(OpenMeteoTranslator.marineUrl(latitude, longitude)) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
