@@ -8,7 +8,7 @@ public enum OpenMeteoForecastTranslator {
         "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "freezing_level_height",
     ]
 
-    static let marineVariables = ["wave_height", "wave_period", "wave_direction", "wind_wave_height", "wind_wave_period", "wind_wave_direction"]
+    static let marineVariables = ["wave_height", "wave_period", "wave_direction", "wind_wave_height", "wind_wave_period", "wind_wave_direction", "swell_wave_height", "swell_wave_period", "swell_wave_direction", "sea_surface_temperature"]
 
     private static let doubleFields: [(String, TypeOfWeather)] = [
         ("wind_speed_10m", .WINDSPD), ("wind_gusts_10m", .GUST), ("wind_direction_10m", .WINDDIR),
@@ -24,6 +24,8 @@ public enum OpenMeteoForecastTranslator {
     private static let marineFields: [(String, TypeOfWeather)] = [
         ("wave_height", .HTSGW), ("wave_period", .PERPW), ("wave_direction", .DIRPW),
         ("wind_wave_height", .WVHGT), ("wind_wave_period", .WVPER), ("wind_wave_direction", .WVDIR),
+        ("swell_wave_height", .SWELLHGT), ("swell_wave_period", .SWELLPER), ("swell_wave_direction", .SWELLDIR),
+        ("sea_surface_temperature", .WTMP),
     ]
 
     public static func forecastURL(latitude: Double, longitude: Double, modelIDs: [String], days: Int = 10) -> URL? {

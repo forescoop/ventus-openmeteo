@@ -121,6 +121,16 @@ class OpenMeteoTranslatorTest {
     }
 
     @Test
+    fun swellAndSeaTemperatureComeFromMarine() {
+        val marine = json("""{"hourly":{"time":[$start],"swell_wave_height":[0.58],"swell_wave_period":[5.3],"swell_wave_direction":[165],"sea_surface_temperature":[20.0]}}""")
+        val model = OpenMeteoTranslator.spotForecastJson(forecastJson(), marine, listOf("9001"))!!.getAsJsonObject("forecast").getAsJsonObject("9001")
+        assertEquals(0.58, model.getAsJsonObject("SWELLHGT").get("0").asDouble, 0.0)
+        assertEquals(5.3, model.getAsJsonObject("SWELLPER").get("0").asDouble, 0.0)
+        assertEquals(165.0, model.getAsJsonObject("SWELLDIR").get("0").asDouble, 0.0)
+        assertEquals(20.0, model.getAsJsonObject("WTMP").get("0").asDouble, 0.0)
+    }
+
+    @Test
     fun wavesFromAFarSeaCellAreLeftOut() {
         val far = json("""{"latitude":-41.0,"longitude":-63.0,"hourly":{"time":[$start],"wave_height":[1.4]}}""")
         val near = json("""{"latitude":-41.125,"longitude":-71.29166,"hourly":{"time":[$start],"wave_height":[1.4]}}""")
