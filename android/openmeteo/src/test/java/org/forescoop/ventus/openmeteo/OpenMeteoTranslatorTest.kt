@@ -4,6 +4,7 @@ import org.forescoop.ventus.data.location.ForecastLocations
 import org.forescoop.ventus.data.provider.ForecastLocation
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import okhttp3.HttpUrl
 import org.junit.Assert.assertFalse
@@ -108,6 +109,44 @@ class OpenMeteoTranslatorTest {
         val info = spot(forecast, models = listOf("9004")).forecasts.single().info!!
         assertEquals(6.0, info.windSpeed("1")!!, 0.0)
         assertEquals(20.0, info.temperature("0")!!, 0.0)
+    }
+
+    @Test
+    fun marineWithOnlyNullsAddsNoWaveFields() {
+        val marine = json("""{"hourly":{"time":[$start],"wave_height":[null],"wave_period":[null]}}""")
+        val models = OpenMeteoTranslator.spotForecastJson(forecastJson(), marine, listOf("9001"))!!.getAsJsonObject("forecast").getAsJsonObject("9001")
+        assertFalse(models.has("HTSGW"))
+        assertFalse(models.has("PERPW"))
+        assertTrue(models.has("WINDSPD"))
+    }
+
+    @Test
+    fun wavesFromAFarSeaCellAreLeftOut() {
+        val far = json("""{"latitude":-41.0,"longitude":-63.0,"hourly":{"time":[$start],"wave_height":[1.4]}}""")
+        val near = json("""{"latitude":-41.125,"longitude":-71.29166,"hourly":{"time":[$start],"wave_height":[1.4]}}""")
+        fun waves(marine: JsonObject) = OpenMeteoTranslator.spotForecastJson(forecastJson(), marine, listOf("9001"), latitude = -41.1335, longitude = -71.3103)!!
+            .getAsJsonObject("forecast").getAsJsonObject("9001").has("HTSGW")
+        assertFalse(waves(far))
+        assertTrue(waves(near))
+        assertEquals(13.9, OpenMeteoTranslator.distanceKm(-38.0, -57.55, -38.125, -57.541656), 0.5)
+    }
+
+    @Test
+    fun aSlowMarineAnswerDoesNotHoldTheForecast() = runBlocking {
+        val forecast = forecastJson()
+        val client = object : OpenMeteoClient() {
+            override suspend fun get(url: HttpUrl): JsonObject {
+                if (url.host.startsWith("marine")) {
+                    delay(30_000)
+                    return json("""{"hourly":{"time":[$start],"wave_height":[1.4]}}""")
+                }
+                return forecast
+            }
+        }
+        val began = System.nanoTime()
+        val spot = OpenMeteoRepository(client, marineDeadlineMillis = 200).forecast(-41.1335, -71.3103, modelIds = listOf("9001"))
+        assertTrue((System.nanoTime() - began) / 1_000_000 < 5_000)
+        assertNull(spot.forecasts?.single()?.info?.waveHeight("0"))
     }
 
     @Test

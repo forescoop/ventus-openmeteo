@@ -11,7 +11,11 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 object OpenMeteoTranslator {
     val hourlyVariables = listOf(
@@ -95,7 +99,7 @@ object OpenMeteoTranslator {
         val times = hourly.arr("time")?.mapNotNull { number(it) } ?: return null
         val start = times.firstOrNull()?.toLong() ?: return null
         val offsetSeconds = number(forecast.get("utc_offset_seconds"))?.toInt() ?: 0
-        val marineHourly = marine?.obj("hourly")
+        val marineHourly = marine?.takeIf { isNearby(it, latitude, longitude) }?.obj("hourly")
         val marineTimes = marineHourly?.arr("time")?.mapNotNull { number(it) }
         val requested = identifiers(modelIds)
         val single = requested.size == 1
@@ -111,7 +115,9 @@ object OpenMeteoTranslator {
             series("wind_direction_10m")?.let { info.add(TypeOfWeather.WINDIRNAME.name, directionNames(it, times, start)) }
             integerFields.forEach { (variable, type) -> series(variable)?.let { info.add(type.name, hourValues(it, times, start, rounded = true)) } }
             if (marineHourly != null && marineTimes != null) {
-                marineFields.forEach { (variable, type) -> marineHourly.arr(variable)?.let { info.add(type.name, hourValues(it, marineTimes, start)) } }
+                marineFields.forEach { (variable, type) ->
+                    marineHourly.arr(variable)?.takeIf { values -> values.any { number(it) != null } }?.let { info.add(type.name, hourValues(it, marineTimes, start)) }
+                }
             }
             val wind = info.obj(TypeOfWeather.WINDSPD.name)
             if (wind == null || wind.size() == 0) continue
@@ -168,6 +174,22 @@ object OpenMeteoTranslator {
             .firstNotNullOfOrNull { key -> daily.arr(key)?.firstOrNull()?.let(::number) } ?: return null
         val time = Instant.ofEpochSecond(stamp.toLong()).atZone(zone)
         return String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
+    }
+
+    const val MARINE_MAX_DISTANCE_KM = 25.0
+
+    fun isNearby(marine: JsonObject, latitude: Double?, longitude: Double?): Boolean {
+        if (latitude == null || longitude == null) return true
+        val cellLatitude = number(marine.get("latitude")) ?: return true
+        val cellLongitude = number(marine.get("longitude")) ?: return true
+        return distanceKm(latitude, longitude, cellLatitude, cellLongitude) <= MARINE_MAX_DISTANCE_KM
+    }
+
+    fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) + cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        return 6371 * 2 * atan2(sqrt(a), sqrt(1 - a))
     }
 
     fun number(value: JsonElement?): Double? {

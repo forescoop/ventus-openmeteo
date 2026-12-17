@@ -8,7 +8,13 @@ import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
+import okhttp3.Response
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
@@ -38,10 +44,25 @@ open class OpenMeteoClient(
     }
 
     protected open suspend fun fetch(url: HttpUrl): JsonObject = withContext(Dispatchers.IO) {
-        http.newCall(Request.Builder().url(url).build()).execute().use { response ->
-            val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw OpenMeteoException(response.code, "HTTP ${response.code}")
-            parse(body)
+        val call = http.newCall(Request.Builder().url(url).build())
+        suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    val result = runCatching {
+                        response.use {
+                            val body = it.body?.string().orEmpty()
+                            if (!it.isSuccessful) throw OpenMeteoException(it.code, "HTTP ${it.code}")
+                            parse(body)
+                        }
+                    }
+                    result.fold({ continuation.resume(it) }, { continuation.resumeWithException(it) })
+                }
+            })
         }
     }
 

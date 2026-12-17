@@ -74,7 +74,7 @@ public enum OpenMeteoForecastTranslator {
               let first = times.first else { return nil }
         let start = Int(first)
         let offsetSeconds = forecast["utc_offset_seconds"] as? Int ?? 0
-        let marineSeries = marineSeries(marine)
+        let marineSeries = marineSeries(marine, near: coordinate)
         let single = identifiers(for: modelIDs).count == 1
         var models = [String: Any]()
         for identifier in identifiers(for: modelIDs) {
@@ -116,12 +116,30 @@ public enum OpenMeteoForecastTranslator {
         return map
     }
 
-    private static func marineSeries(_ marine: [String: Any]?) -> [String: (Int) -> [String: Any]] {
-        guard let hourly = marine?["hourly"] as? [String: Any],
+    static let marineMaxDistanceKm = 25.0
+
+    static func isNearby(_ marine: [String: Any], _ coordinate: (latitude: Double, longitude: Double)?) -> Bool {
+        guard let coordinate,
+              let latitude = number(marine["latitude"] as Any),
+              let longitude = number(marine["longitude"] as Any) else { return true }
+        return distanceKm(coordinate.latitude, coordinate.longitude, latitude, longitude) <= marineMaxDistanceKm
+    }
+
+    static func distanceKm(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {
+        let radians = Double.pi / 180
+        let dLat = (lat2 - lat1) * radians
+        let dLon = (lon2 - lon1) * radians
+        let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * radians) * cos(lat2 * radians) * sin(dLon / 2) * sin(dLon / 2)
+        return 6371 * 2 * atan2(sqrt(a), sqrt(1 - a))
+    }
+
+    private static func marineSeries(_ marine: [String: Any]?, near coordinate: (latitude: Double, longitude: Double)?) -> [String: (Int) -> [String: Any]] {
+        guard let marine, isNearby(marine, coordinate),
+              let hourly = marine["hourly"] as? [String: Any],
               let times = (hourly["time"] as? [Any])?.compactMap(number) else { return [:] }
         var result = [String: (Int) -> [String: Any]]()
         for (variable, type) in marineFields {
-            guard let values = hourly[variable] as? [Any] else { continue }
+            guard let values = hourly[variable] as? [Any], values.contains(where: { number($0) != nil }) else { continue }
             result[type.rawValue] = { start in hourValues(values, times: times, start: start) }
         }
         return result
