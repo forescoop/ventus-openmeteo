@@ -113,8 +113,10 @@ public enum OpenMeteoForecastTranslator {
         let timeZone = (forecast["timezone"] as? String).flatMap(TimeZone.init(identifier:))
             ?? TimeZone(secondsFromGMT: offsetSeconds)
         if let timezone = forecast["timezone"] as? String { map["tz"] = timezone }
-        if let sunrise = firstDaily("sunrise", in: forecast, timeZone: timeZone) { map["sunrise"] = sunrise }
-        if let sunset = firstDaily("sunset", in: forecast, timeZone: timeZone) { map["sunset"] = sunset }
+        if !hasMidnightSun(forecast) {
+            if let sunrise = firstDaily("sunrise", in: forecast, timeZone: timeZone) { map["sunrise"] = sunrise }
+            if let sunset = firstDaily("sunset", in: forecast, timeZone: timeZone) { map["sunset"] = sunset }
+        }
         return map
     }
 
@@ -158,10 +160,20 @@ public enum OpenMeteoForecastTranslator {
         return result
     }
 
-    static func firstDaily(_ variable: String, in forecast: [String: Any], timeZone: TimeZone?) -> String? {
+    static func firstDailyStamp(_ variable: String, in forecast: [String: Any]) -> Double? {
         guard let daily = forecast["daily"] as? [String: Any] else { return nil }
         let keys = daily.keys.filter { $0 == variable || $0.hasPrefix("\(variable)_") }.sorted()
-        guard let stamp = keys.lazy.compactMap({ (daily[$0] as? [Any])?.first.flatMap(number) }).first else { return nil }
+        return keys.lazy.compactMap { (daily[$0] as? [Any])?.first.flatMap(number) }.first
+    }
+
+    static func hasMidnightSun(_ forecast: [String: Any]) -> Bool {
+        guard let sunrise = firstDailyStamp("sunrise", in: forecast),
+              let sunset = firstDailyStamp("sunset", in: forecast) else { return false }
+        return sunset - sunrise >= 86_400
+    }
+
+    static func firstDaily(_ variable: String, in forecast: [String: Any], timeZone: TimeZone?) -> String? {
+        guard let stamp = firstDailyStamp(variable, in: forecast) else { return nil }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone ?? TimeZone(secondsFromGMT: 0) ?? .current
         let parts = calendar.dateComponents([.hour, .minute], from: Date(timeIntervalSince1970: stamp))

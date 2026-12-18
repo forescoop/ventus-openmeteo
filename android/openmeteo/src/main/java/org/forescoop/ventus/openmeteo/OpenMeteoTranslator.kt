@@ -139,8 +139,10 @@ object OpenMeteoTranslator {
             add("models", JsonArray().apply { models.keySet().mapNotNull { it.toIntOrNull() }.sorted().forEach { add(it) } })
             add("forecast", models)
             zone?.let { addProperty("tz", it) }
-            firstDaily("sunrise", forecast, timeZone)?.let { addProperty("sunrise", it) }
-            firstDaily("sunset", forecast, timeZone)?.let { addProperty("sunset", it) }
+            if (!hasMidnightSun(forecast)) {
+                firstDaily("sunrise", forecast, timeZone)?.let { addProperty("sunrise", it) }
+                firstDaily("sunset", forecast, timeZone)?.let { addProperty("sunset", it) }
+            }
         }
     }
 
@@ -170,10 +172,20 @@ object OpenMeteoTranslator {
         return compass[(normalized / 22.5).roundToInt() % compass.size]
     }
 
-    internal fun firstDaily(variable: String, forecast: JsonObject, zone: ZoneId): String? {
+    private fun firstDailyStamp(variable: String, forecast: JsonObject): Double? {
         val daily = forecast.obj("daily") ?: return null
-        val stamp = daily.keySet().filter { it == variable || it.startsWith("${variable}_") }.sorted()
-            .firstNotNullOfOrNull { key -> daily.arr(key)?.firstOrNull()?.let(::number) } ?: return null
+        return daily.keySet().filter { it == variable || it.startsWith("${variable}_") }.sorted()
+            .firstNotNullOfOrNull { key -> daily.arr(key)?.firstOrNull()?.let(::number) }
+    }
+
+    internal fun hasMidnightSun(forecast: JsonObject): Boolean {
+        val sunrise = firstDailyStamp("sunrise", forecast) ?: return false
+        val sunset = firstDailyStamp("sunset", forecast) ?: return false
+        return sunset - sunrise >= 86_400
+    }
+
+    internal fun firstDaily(variable: String, forecast: JsonObject, zone: ZoneId): String? {
+        val stamp = firstDailyStamp(variable, forecast) ?: return null
         val time = Instant.ofEpochSecond(stamp.toLong()).atZone(zone)
         return String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
     }

@@ -45,6 +45,21 @@ class OpenMeteoTranslatorTest {
         OpenMeteoRepository.spotForecast(OpenMeteoTranslator.spotForecastJson(forecast, marine, models, name = "Bariloche", latitude = lat, longitude = lon)!!)
 
     @Test
+    fun midnightSunHasNoSunTimesAndPolarNightKeepsThem() {
+        fun sunTimes(daylight: Int) = json("""
+        {"utc_offset_seconds":3600,"timezone":"Europe/Oslo",
+         "daily":{"sunrise_gfs_seamless":[1781992800],"sunset_gfs_seamless":[${1781992800 + daylight}]},
+         "hourly":{"time":[1781992800],"wind_speed_10m":[5.0]}}
+        """)
+        val summer = spot(sunTimes(86_400), models = listOf("9001"))
+        assertNull(summer.sunrise)
+        assertNull(summer.sunset)
+        val winter = spot(sunTimes(0), models = listOf("9001"))
+        assertTrue(winter.sunrise != null)
+        assertEquals(winter.sunrise, winter.sunset)
+    }
+
+    @Test
     fun translatesEveryModelIntoTheForecastFormat() {
         val spot = spot()
         assertEquals("America/Argentina/Salta", spot.tz)
