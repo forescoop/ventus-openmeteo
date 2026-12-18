@@ -125,6 +125,17 @@ final class OpenMeteoForecastTranslatorTests: XCTestCase {
         XCTAssertNil(forecast.waveHeight(hh: "-1"))
     }
 
+    func testWavesNameTheirOwnSource() throws {
+        func source(_ marine: String?) throws -> String? {
+            let map = try OpenMeteoForecastTranslator.spotForecastMap(forecast: forecastJSON(), marine: marine.map(json), modelIDs: ["9001"])
+            let models = try XCTUnwrap(map?["forecast"] as? [String: Any])
+            return try XCTUnwrap(models["9001"] as? [String: Any])["marine_source"] as? String
+        }
+        XCTAssertEqual(try source("{\"hourly\":{\"time\":[\(start)],\"wave_height\":[1.4]}}"), "Open-Meteo Marine")
+        XCTAssertNil(try source("{\"hourly\":{\"time\":[\(start)],\"wave_height\":[null]}}"))
+        XCTAssertNil(try source(nil))
+    }
+
     func testSwellAndSeaTemperatureComeFromMarine() throws {
         let marine = try json("""
         {"hourly":{"time":[\(start)],"swell_wave_height":[0.58],"swell_wave_period":[5.3],"swell_wave_direction":[165],"sea_surface_temperature":[20.0]}}

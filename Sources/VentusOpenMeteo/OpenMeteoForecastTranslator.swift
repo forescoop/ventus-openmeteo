@@ -95,6 +95,7 @@ public enum OpenMeteoForecastTranslator {
                 if let values = series(variable) { info[type.rawValue] = hourValues(values, times: times, start: start, rounded: true) }
             }
             for (key, value) in marineSeries { info[key] = value(start) }
+            if !marineSeries.isEmpty { info["marine_source"] = marineSourceName }
             guard let wind = info[TypeOfWeather.WINDSPD.rawValue] as? [String: Any], !wind.isEmpty else { continue }
             models[model.id] = info
         }
@@ -120,6 +121,7 @@ public enum OpenMeteoForecastTranslator {
         return map
     }
 
+    static let marineSourceName = "Open-Meteo Marine"
     static let marineMaxDistanceKm = 25.0
 
     static func isNearby(_ marine: [String: Any], _ coordinate: (latitude: Double, longitude: Double)?) -> Bool {
