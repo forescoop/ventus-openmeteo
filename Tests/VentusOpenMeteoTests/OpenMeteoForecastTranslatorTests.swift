@@ -159,6 +159,21 @@ final class OpenMeteoForecastTranslatorTests: XCTestCase {
         XCTAssertTrue(marine.absoluteString.contains("forecast_days=8"))
     }
 
+    func testMidnightSunHasNoSunTimesAndPolarNightKeepsThem() {
+        func sunTimes(daylight: Int) -> [String: Any] {
+            ["daily": ["sunrise_gfs_seamless": [1_781_992_800], "sunset_gfs_seamless": [1_781_992_800 + daylight]],
+             "utc_offset_seconds": 3600, "timezone": "Europe/Oslo",
+             "hourly": ["time": [1_781_992_800], "wind_speed_10m": [5.0]]]
+        }
+        let summer = OpenMeteoForecastTranslator.spotForecastMap(forecast: sunTimes(daylight: 86_400), modelIDs: ["9001"])
+        XCTAssertNotNil(summer)
+        XCTAssertNil(summer?["sunrise"])
+        XCTAssertNil(summer?["sunset"])
+        let winter = OpenMeteoForecastTranslator.spotForecastMap(forecast: sunTimes(daylight: 0), modelIDs: ["9001"])
+        XCTAssertNotNil(winter?["sunrise"])
+        XCTAssertEqual(winter?["sunrise"] as? String, winter?["sunset"] as? String)
+    }
+
     func testDirectionNamesAndMissingSunTimes() {
         XCTAssertEqual(OpenMeteoForecastTranslator.directionName(0), "N")
         XCTAssertEqual(OpenMeteoForecastTranslator.directionName(11), "N")
