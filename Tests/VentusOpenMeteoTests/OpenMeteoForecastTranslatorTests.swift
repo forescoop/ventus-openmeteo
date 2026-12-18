@@ -125,6 +125,19 @@ final class OpenMeteoForecastTranslatorTests: XCTestCase {
         XCTAssertNil(forecast.waveHeight(hh: "-1"))
     }
 
+    func testSwellAndSeaTemperatureComeFromMarine() throws {
+        let marine = try json("""
+        {"hourly":{"time":[\(start)],"swell_wave_height":[0.58],"swell_wave_period":[5.3],"swell_wave_direction":[165],"sea_surface_temperature":[20.0]}}
+        """)
+        let map = try XCTUnwrap(OpenMeteoForecastTranslator.spotForecastMap(forecast: forecastJSON(), marine: marine, modelIDs: ["9001"]))
+        let forecast = try XCTUnwrap(SpotForecast(map: map)?.forecast)
+        XCTAssertEqual(forecast.swellHeight(hh: "0"), 0.58)
+        XCTAssertEqual(forecast.swellPeriod(hh: "0"), 5.3)
+        XCTAssertEqual(forecast.swellDirection(hh: "0"), 165)
+        XCTAssertEqual(forecast.waterTemperature(hh: "0"), 20)
+        XCTAssertTrue(OpenMeteoForecastTranslator.marineURL(latitude: -38, longitude: -57.5)?.absoluteString.contains("sea_surface_temperature") == true)
+    }
+
     func testRequestURLs() throws {
         let url = try XCTUnwrap(OpenMeteoForecastTranslator.forecastURL(latitude: -41.13, longitude: -71.3, modelIDs: ["9001", "9002", "999"], days: 40))
         let items = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })

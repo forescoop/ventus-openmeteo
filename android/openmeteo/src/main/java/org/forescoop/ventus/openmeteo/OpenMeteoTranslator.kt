@@ -24,7 +24,7 @@ object OpenMeteoTranslator {
         "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "freezing_level_height",
     )
 
-    val marineVariables = listOf("wave_height", "wave_period", "wave_direction", "wind_wave_height", "wind_wave_period", "wind_wave_direction")
+    val marineVariables = listOf("wave_height", "wave_period", "wave_direction", "wind_wave_height", "wind_wave_period", "wind_wave_direction", "swell_wave_height", "swell_wave_period", "swell_wave_direction", "sea_surface_temperature")
 
     private val doubleFields = listOf(
         "wind_speed_10m" to TypeOfWeather.WINDSPD, "wind_gusts_10m" to TypeOfWeather.GUST,
@@ -43,6 +43,8 @@ object OpenMeteoTranslator {
         "wave_height" to TypeOfWeather.HTSGW, "wave_period" to TypeOfWeather.PERPW,
         "wave_direction" to TypeOfWeather.DIRPW, "wind_wave_height" to TypeOfWeather.WVHGT,
         "wind_wave_period" to TypeOfWeather.WVPER, "wind_wave_direction" to TypeOfWeather.WVDIR,
+        "swell_wave_height" to TypeOfWeather.SWELLHGT, "swell_wave_period" to TypeOfWeather.SWELLPER,
+        "swell_wave_direction" to TypeOfWeather.SWELLDIR, "sea_surface_temperature" to TypeOfWeather.WTMP,
     )
 
     private val compass = listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW")
