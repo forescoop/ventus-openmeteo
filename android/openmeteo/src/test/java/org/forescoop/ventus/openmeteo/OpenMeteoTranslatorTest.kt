@@ -136,6 +136,15 @@ class OpenMeteoTranslatorTest {
     }
 
     @Test
+    fun wavesNameTheirOwnSource() {
+        fun source(marine: JsonObject?) = OpenMeteoTranslator.spotForecastJson(forecastJson(), marine, listOf("9001"))!!
+            .getAsJsonObject("forecast").getAsJsonObject("9001").get("marine_source")?.asString
+        assertEquals("Open-Meteo Marine", source(json("""{"hourly":{"time":[$start],"wave_height":[1.4]}}""")))
+        assertNull(source(json("""{"hourly":{"time":[$start],"wave_height":[null]}}""")))
+        assertNull(source(null))
+    }
+
+    @Test
     fun swellAndSeaTemperatureComeFromMarine() {
         val marine = json("""{"hourly":{"time":[$start],"swell_wave_height":[0.58],"swell_wave_period":[5.3],"swell_wave_direction":[165],"sea_surface_temperature":[20.0]}}""")
         val model = OpenMeteoTranslator.spotForecastJson(forecastJson(), marine, listOf("9001"))!!.getAsJsonObject("forecast").getAsJsonObject("9001")

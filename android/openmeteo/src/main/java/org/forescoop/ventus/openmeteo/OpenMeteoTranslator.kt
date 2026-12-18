@@ -118,7 +118,10 @@ object OpenMeteoTranslator {
             integerFields.forEach { (variable, type) -> series(variable)?.let { info.add(type.name, hourValues(it, times, start, rounded = true)) } }
             if (marineHourly != null && marineTimes != null) {
                 marineFields.forEach { (variable, type) ->
-                    marineHourly.arr(variable)?.takeIf { values -> values.any { number(it) != null } }?.let { info.add(type.name, hourValues(it, marineTimes, start)) }
+                    marineHourly.arr(variable)?.takeIf { values -> values.any { number(it) != null } }?.let {
+                        info.add(type.name, hourValues(it, marineTimes, start))
+                        info.addProperty("marine_source", MARINE_SOURCE_NAME)
+                    }
                 }
             }
             val wind = info.obj(TypeOfWeather.WINDSPD.name)
@@ -190,6 +193,7 @@ object OpenMeteoTranslator {
         return String.format(Locale.US, "%02d:%02d", time.hour, time.minute)
     }
 
+    const val MARINE_SOURCE_NAME = "Open-Meteo Marine"
     const val MARINE_MAX_DISTANCE_KM = 25.0
 
     fun isNearby(marine: JsonObject, latitude: Double?, longitude: Double?): Boolean {
